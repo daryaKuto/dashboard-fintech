@@ -1,0 +1,51 @@
+name: Deploy app
+
+on:
+  workflow_dispatch:
+    types: [manual]
+  workflow_call:
+    inputs:
+      environment:
+        description: 'Custom environment variable'
+        required: true
+        type: string
+      function_name:
+        description: 'Function name variable'
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      ENV_VARIABLES: 'AUTH0_CLIENT_SECRET=${{ secrets.AUTH0_CLIENT_SECRET }},AUTH0_API_IDENTIFIER=${{ vars.AUTH0_API_IDENTIFIER }},AUTH0_CLIENT_ID=${{ vars.AUTH0_CLIENT_ID }},AUTH0_DOMAIN=${{ vars.AUTH0_DOMAIN }},AUTH0_DB_NAME=${{ vars.AUTH0_DB_NAME }},HUBSPOT_BEARER_TOKEN=${{ secrets.HUBSPOT_BEARER_TOKEN }},TAX_STATUS_AUTH_SERVER=${{ vars.TAX_STATUS_AUTH_SERVER }},TAX_STATUS_CLIENT_ID=${{ vars.TAX_STATUS_CLIENT_ID }},TAX_STATUS_COMPANY_ID=${{ vars.TAX_STATUS_COMPANY_ID }},TAX_STATUS_CLIENT_SECRET=${{ secrets.TAX_STATUS_CLIENT_SECRET }},TAX_STATUS_SCOPE=${{ vars.TAX_STATUS_SCOPE }},TAX_STATUS_API_ENDPOINT=${{ vars.TAX_STATUS_API_ENDPOINT }},DOCUSIGN_CLIENT_SECRET=${{ secrets.DOCUSIGN_CLIENT_SECRET }},DOCUSIGN_CLIENT_ID=${{ vars.DOCUSIGN_CLIENT_ID }},DOCUSIGN_USER_ID=${{ vars.DOCUSIGN_USER_ID }},DOCUSIGN_ACCOUNT_ID=${{ vars.DOCUSIGN_ACCOUNT_ID }},DOCUSIGN_AUTH_URL=${{ vars.DOCUSIGN_AUTH_URL }},DOCUSIGN_API_ENDPOINT=${{ vars.DOCUSIGN_API_ENDPOINT }},PROJECT_ID=${{ vars.PROJECT_ID }},GOOGLE_PLACES_API_KEY=${{ secrets.GOOGLE_PLACES_API_KEY }},DOCUSIGN_BASIC_USER=${{ vars.DOCUSIGN_BASIC_USER }},DOCUSIGN_BASIC_PASSWORD=${{ secrets.DOCUSIGN_BASIC_PASSWORD }},TOPIC_NAME=${{ vars.TOPIC_NAME }},DB_NAME=${{ vars.DB_NAME }},AUTH0_DB_IDENTIFIER=${{ vars.AUTH0_DB_IDENTIFIER }},DOCUSIGN_TOKENS_SECRET_NAME=${{ secrets.DOCUSIGN_TOKENS_SECRET_NAME }},FILEINVITE_CLIENT_ID=${{ vars.FILEINVITE_CLIENT_ID }},FILEINVITE_CLIENT_SECRET=${{ secrets.FILEINVITE_CLIENT_SECRET }},FILEINVITE_API_ENDPOINT=${{ vars.FILEINVITE_API_ENDPOINT }},FILEINVITE_TOKENS_SECRET_NAME=${{ secrets.FILEINVITE_TOKENS_SECRET_NAME }},FILEINVITE_TEMPLATE_ID=${{ vars.FILEINVITE_TEMPLATE_ID }},FRONTEND_URL=${{ vars.FRONTEND_URL }},AUTH0_SPA_CLIENT_ID=${{ vars.AUTH0_SPA_CLIENT_ID }},FILEINVITE_BASIC_PASSWORD=${{ secrets.FILEINVITE_BASIC_PASSWORD }},FILEINVITE_BASIC_USER=${{ vars.FILEINVITE_BASIC_USER }},FINCH_CLIENT_ID=${{ vars.FINCH_CLIENT_ID }},FINCH_CLIENT_SECRET=${{ secrets.FINCH_CLIENT_SECRET }},FINCH_API_ENDPOINT=${{ vars.FINCH_API_ENDPOINT }},NODE_ENV=production,BUCKET_NAME=${{ vars.BUCKET_NAME }},APP_ENV=${{ vars.APP_ENV }},DOCUSIGN_TEMPLATE_ID=${{ vars.DOCUSIGN_TEMPLATE_ID }}'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build TypeScript
+        run: npm run build
+
+      - id: 'auth'
+        uses: 'google-github-actions/auth@v2'
+        with:
+          credentials_json: '${{ secrets.GCP_CREDENTIALS }}'
+
+      - name: 'Set up Cloud SDK'
+        uses: 'google-github-actions/setup-gcloud@v2'
+
+      # - name: Deploy background function
+      #   run: gcloud functions deploy events-handler --set-env-vars $ENV_VARIABLES --runtime nodejs18 --memory 256MB --trigger-topic ${{ vars.EVENT_FUNCTION_TOPIC_NAME }} --entry-point=handler
+
+      - name: Deploy HTTP function
+        run: gcloud functions deploy ${{ inputs.function_name }} --set-env-vars $ENV_VARIABLES --runtime nodejs18 --allow-unauthenticated --trigger-http --service-account ${{ secrets.SERVICE_ACCOUNT }} --memory 256MB --entry-point app

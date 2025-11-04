@@ -1,0 +1,25 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+    types: [manual]
+
+jobs:
+  deploy_dev:
+    name: Development
+    uses: ./.github/workflows/deploy-app.yml
+    with:
+      environment: development
+      function_name: backend-development
+    secrets: inherit
+
+  deploy_prod:
+    name: Production
+    uses: ./.github/workflows/deploy-app.yml
+    with:
+      environment: production
+      function_name: backend
+    secrets: inherit

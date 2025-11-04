@@ -1,0 +1,6 @@
+.env
+node_modules
+dist
+docusign_tokens.json
+gha_creds.json
+.vscode
